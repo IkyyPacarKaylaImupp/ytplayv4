@@ -78,7 +78,7 @@ app.get('/', (req, res) => {
     res.json({
         status: true,
         creator: "t.me/IkyyExecutive",
-        message: "API jalan. Pakai /search/ytplayv4?q=judul lagu / url youtube"
+        message: "API jalan. Pakai /search/ytplayv4?q=judul lagu / url youtube atau /download/tiktok?url=link"
     });
 });
 
@@ -148,12 +148,49 @@ app.get('/search/ytplayv4', async (req, res) => {
     }
 });
 
+// Path baru untuk TikTok Downloader via TikWM
+app.get('/download/tiktok', async (req, res) => {
+    const url = req.query.url;
+    
+    if (!url) {
+        return res.json({
+            status: false,
+            creator: "t.me/IkyyExecutive",
+            message: "Parameter url wajib diisi. Penggunaan: /download/tiktok?url=https://vt.tiktok.com/xxx"
+        });
+    }
+
+    try {
+        // Langsung panggil API TikWM
+        const tikwmRes = await axios.get('https://tikwm.com/api/', {
+            params: { url },
+            timeout: 30000,
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+            }
+        });
+
+        // Langsung forward response dari TikWM tanpa parse ulang
+        // TikWM biasanya mengembalikan format { code: 0, msg: "success", data: {...} }
+        return res.json(tikwmRes.data);
+        
+    } catch (error) {
+        return res.json({
+            status: false,
+            creator: "t.me/IkyyExecutive",
+            message: "Gagal mengambil data dari TikTok.",
+            error: error.response?.data || error.message
+        });
+    }
+});
+
 // Buat Vercel: jangan listen kalau di import sebagai serverless
 // Buat local: tetap bisa node index.js
 if (require.main === module) {
     app.listen(PORT, () => {
         console.log(`Server jalan di port ${PORT}`);
-        console.log(`Test: http://localhost:${PORT}/search/ytplayv4?q=neon`);
+        console.log(`Test YT: http://localhost:${PORT}/search/ytplayv4?q=neon`);
+        console.log(`Test TT: http://localhost:${PORT}/download/tiktok?url=https://vt.tiktok.com/ZSQHsJHHf/`);
     });
 }
 
